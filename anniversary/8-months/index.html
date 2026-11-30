@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>❄️ Eight Months of Us ❄️</title>
+  <meta name="theme-color" content="#0f1d40" />
+
+  <!-- Same rule as the earlier months: the link card shows the title and
+       nothing else, so no photo or line of the letter leaks into a chat preview. -->
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://natthawin0614.github.io/anniversary/8-months/" />
+  <meta property="og:title" content="❄️ Eight Months of Us ❄️" />
+  <meta property="og:description" content="" />
+  <meta name="twitter:card" content="summary" />
+  <meta name="robots" content="noindex, nofollow, noarchive, noimageindex" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%9D%84%EF%B8%8F%3C/text%3E%3C/svg%3E" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&family=IBM+Plex+Sans+Thai+Looped:wght@300;400;500&display=swap" rel="stylesheet" />
+
+  <!-- ?v= is a cache key (GitHub Pages caches for 10 minutes). Bump it on
+       every line below whenever the css or js changes. -->
+  <link rel="stylesheet" href="./anniversary.css?v=7" />
+
+  <!-- Three.js lives in vendor/ as a plain ES module — no bundler, no npm. -->
+  <script type="importmap">
+    { "imports": { "three": "./vendor/three.module.js?v=1" } }
+  </script>
+</head>
+<body>
+
+  <!-- the whole 3D world draws into this one canvas -->
+  <canvas id="world" aria-hidden="true"></canvas>
+
+  <!-- LOADING ---------------------------------------------------------------->
+  <div class="loader" id="loader" role="status">
+    <span class="loader__flake" aria-hidden="true">❄</span>
+    <p class="loader__text">กำลังโปรยหิมะให้นะ&hellip;</p>
+  </div>
+
+  <!-- OPENING SCENE — text over the snow ------------------------------------->
+  <header class="corner corner--tl">Us &amp; Opor</header>
+  <p class="corner corner--tr">01 · 12 · 2026</p>
+
+  <section class="hero" id="hero" aria-labelledby="title">
+    <h1 class="title" id="title">
+      <span class="title__small">Eight</span>
+      <span class="title__big">Months</span>
+      <span class="title__big title__big--2">of Us</span>
+    </h1>
+    <p class="hero__sub" id="heroSub">แปดเดือนแล้วน้า ของเราสองคน</p>
+    <button class="pill" id="enter" type="button">
+      เข้าไปในหมู่บ้านกัน
+      <span class="pill__arrow" aria-hidden="true">→</span>
+    </button>
+  </section>
+
+  <!-- THE WALK — photos float out of each house, the card says one thing. -->
+  <section class="story" id="story" hidden aria-label="ทางเดินในหมู่บ้าน">
+    <div class="story__photos" id="photos"></div>
+    <div class="story__card" id="card" aria-live="polite">
+      <p class="story__eyebrow" id="cardEyebrow"></p>
+      <h2 class="story__title" id="cardTitle"></h2>
+      <div class="story__text" id="cardText"></div>
+    </div>
+    <nav class="walk" aria-label="เดินในหมู่บ้าน">
+      <button class="walk__back" id="prev" type="button" aria-label="ย้อนกลับ">←</button>
+      <div class="walk__dots" id="dots" aria-hidden="true"></div>
+      <button class="pill walk__next" id="nextBtn" type="button"><span>เดินต่อ</span> <b aria-hidden="true">→</b></button>
+      <button class="pill walk__next" id="shakeBtn" type="button" hidden>เขย่าลูกแก้ว ❄️</button>
+    </nav>
+
+    <!-- ปุ่มกอด: โผล่หลังเขย่าลูกแก้ว กดค้างจนวงเต็ม แล้วหิมะจะกลายเป็นหัวใจ -->
+    <div class="hug" id="hug" hidden>
+      <p class="hug__hint">กดค้างไว้นะ ขอกอดแฟนหน่อย 🤍</p>
+      <button class="hug__btn" id="hugBtn" type="button" aria-label="กดค้างไว้เพื่อกอด">
+        <svg class="hug__ring" viewBox="0 0 120 120" aria-hidden="true">
+          <circle class="hug__track" cx="60" cy="60" r="54" />
+          <circle class="hug__fill" id="hugFill" cx="60" cy="60" r="54" />
+        </svg>
+        <span class="hug__label">กอด</span>
+      </button>
+    </div>
+  </section>
+
+  <!-- ======================================================================
+       ทุกคำ ทุกรูปของทางเดิน อยู่ตรงนี้ — แก้ได้เลยไม่ต้องแตะ JS
+       • 1 <article> = 1 จุดที่หยุดเดิน (เรียงตามลำดับ)
+       • data-at       = ยืนตรงไหน: house-1 … house-7, house-8, house-8-tv, path, home, globe
+       • data-eyebrow  = บรรทัดเล็กด้านบนการ์ด
+       • <h2> = หัวข้อ (ไม่ใส่ก็ได้), <p> = ข้อความ (ใส่กี่ย่อหน้าก็ได้)
+       • รูป: <img data-src="…"> ใส่ได้ 1–3 รูปต่อจุด (data-caption = ตัวหนังสือใต้รูป)
+         สติกเกอร์ PNG ใส่ data-kind="sticker" จะไม่มีกรอบโพลารอยด์
+       • {days} ในย่อหน้าที่มี data-countdown จะกลายเป็นจำนวนวันที่เหลือ
+       ====================================================================== -->
+  <div id="chapters" hidden>
+
+    <!-- เดือนที่ 1–7: รูปจากเดือน 4 และสติกเกอร์จากเดือน 6 (ร่างไว้ — แก้ให้ตรงเรื่องจริงได้เลย) -->
+    <article data-at="house-1" data-eyebrow="บ้านหลังที่ 1 · เดือนแรก">
+      <h2>จุดเริ่มต้นของเรา</h2>
+      <p>แฟนรู้ไหมว่าแฟนน่ารักขนาดไหนในสายตาเรา ตั้งแต่เราเจอแฟนครั้งแรก 💕💕</p>
+      <img data-src="../4-months/media/photos/cutie-1.jpg" alt="" />
+    </article>
+
+    <article data-at="house-2" data-eyebrow="บ้านหลังที่ 2 · เดือนที่สอง">
+      <h2>แต่งเต็มก็สวย หน้าสดก็สวย</h2>
+      <p>เรามองแฟนได้ทั้งวันไม่เคยเบื่อเลย</p>
+      <img data-src="../4-months/media/photos/barefaced.jpg" alt="" />
+      <img data-src="../4-months/media/photos/cutie-2.jpg" alt="" />
+    </article>
+
+    <article data-at="house-3" data-eyebrow="บ้านหลังที่ 3 · เดือนที่สาม">
+      <h2>เราชอบแอบถ่ายภาพหลุดแฟนแบบนี้มากน่ะ อิอิอิ</h2>
+      <p>เพราะทุกมุมของแฟนน่ารักไปหมดเลย</p>
+      <img data-src="../4-months/media/photos/caught-1.jpg" alt="" />
+      <img data-src="../4-months/media/photos/caught-2.jpg" alt="" />
+    </article>
+
+    <article data-at="house-4" data-eyebrow="บ้านหลังที่ 4 · สี่เดือน">
+      <h2>เดินข้าง ๆ กันแบบนี้</h2>
+      <p>กินด้วยกัน เดินด้วยกัน — เรื่องธรรมดาที่กลายเป็นเรื่องโปรดของเรา และเราขาดมันไม่ด้ายยยเลย</p>
+      <img data-src="../4-months/media/photos/ramen.jpg" alt="" />
+      <img data-src="../4-months/media/photos/side-by-side.jpg" alt="" />
+    </article>
+
+    <article data-at="house-5" data-eyebrow="บ้านหลังที่ 5 · เดือนที่ห้า">
+      <h2>ถึงไม่ได้อยู่ด้วยกัน</h2>
+      <p>สายก็ยังไม่วาง แฟนหลับไปแล้วเราก็ยังชอบฟังเสียงแฟนอยู่ดี</p>
+      <img data-src="../4-months/media/photos/phone-time.jpg" alt="" />
+      <img data-src="../4-months/media/photos/video-call.jpg" alt="" />
+    </article>
+
+    <article data-at="house-6" data-eyebrow="บ้านหลังที่ 6 · ครึ่งปี">
+      <h2>ห้องเล็ก ๆ ของเราสองคน</h2>
+      <p>ครึ่งปีแรกของเรา แต่งห้องด้วยกันในสมุดสติกเกอร์</p>
+      <img data-src="../6-months/assets/stickers/us-opor-holding-hands.png" data-kind="sticker" alt="" />
+      <img data-src="../6-months/assets/stickers/us-opor-gaming-sofa.png" data-kind="sticker" alt="" />
+    </article>
+
+    <article data-at="house-7" data-eyebrow="บ้านหลังที่ 7 · เดือนที่เจ็ด">
+      <h2>ยังหัวเราะด้วยกันเหมือนเดิม</h2>
+      <p>ผ่านมาตั้งเจ็ดเดือน เราก็ยังชอบหน้าอ๋อง ๆ ตลกของแฟนที่สุดเลย</p>
+      <img data-src="../4-months/media/photos/caught-3.jpg" alt="" />
+      <img data-src="../4-months/media/photos/caught-4.jpg" alt="" />
+    </article>
+
+    <!-- เดือนที่ 8 — เดือนนี้ -->
+    <article data-at="house-8" data-eyebrow="บ้านหลังที่ 8 · เดือนนี้">
+      <p>นั่งรถไฟฟ้าด้วยกัน พิงกันดูมือถือคนละเครื่อง เราชอบที่ได้ใกล้ชิดกับแฟนแบบนี้ที่สุดเลย</p>
+      <img data-src="./media/photos/subway-legs-together.jpg" alt="ขาของเราสองคนพาดกันบนรถไฟฟ้า" />
+      <img data-src="./media/photos/train-window-reflection.jpg" alt="เงาสะท้อนบนกระจกรถไฟ เรานั่งพิงกัน" />
+    </article>
+
+    <article data-at="house-8" data-eyebrow="บ้านหลังที่ 8 · เดือนนี้">
+      <h2>คริสต์มาสปีนี้</h2>
+      <p>ไฟเต็มเมืองเลย แต่เรามองแต่หิมะที่ตกมาใส่หัวแฟน</p>
+      <img data-src="./media/photos/christmas-fair-snow-in-hair.jpg" alt="หิมะตกใส่ผมแฟน หน้าลานไฟคริสต์มาส" />
+      <img data-src="./media/photos/christmas-tree-snow-in-hair.jpg" alt="หิมะตกใส่ผมแฟน หน้าต้นคริสต์มาส" />
+    </article>
+
+    <article data-at="house-8" data-eyebrow="บ้านหลังที่ 8 · เดือนนี้">
+      <h2>แฟนน่ารักที่สุดในสายตาเราจิงๆน่ะ</h2>
+      <p>เราเหมือนกลายเป็นทั้งแฟนและ FC ไปด้วยเลย เรามีความสุขจิงๆน่ะที่ได้เห็นแฟนแบบนี้ในทุกวัน</p>
+      <img data-src="./media/photos/tiara-veil-selfie.jpg" alt="แฟนเซลฟี่ใส่มงกุฎและผ้าคลุม" />
+      <img data-src="./media/photos/black-top-selfie.jpg" alt="แฟนเซลฟี่เสื้อสีดำ" />
+    </article>
+
+    <article data-at="house-8-tv" data-eyebrow="พักซึ้งแป๊บนึง 📺">
+      <p>ยืดแก้มก็ได้ ดูดเส้นตอนตีสองสี่สิบสองก็ได้ — น่ารักหมดเลย</p>
+      <img data-src="./media/photos/checker-scarf-filter-collage.jpg" alt="คอลลาจหน้าตลก โพกผ้าลายตาราง" />
+      <img data-src="./media/photos/facetime-noodle-slurp.jpg" data-caption="02:42" alt="แฟนดูดเส้นบะหมี่ตอนวิดีโอคอล" />
+      <video data-src="./media/video/cheek-stretch.mp4" data-poster="./media/video/cheek-stretch-poster.jpg" aria-label="คลิปยืดแก้มแฟน"></video>
+    </article>
+
+    <!-- ทางเดินช่วงสุดท้าย -->
+    <article data-at="path" data-eyebrow="เดินต่ออีกนิดนะ">
+      <h2>ไม่ต้องรีบเลยนะ</h2>
+      <p>ช่วงนี้แฟนงานเยอะ อยากมีเวลาของตัวเองบ้าง เราเข้าใจนะ</p>
+      <p>ค่อย ๆ เดินก็ได้ เราไม่ไปไหนหรอก ยังคิดถึงแฟนเสมอน่ะ</p>
+    </article>
+
+    <article data-at="home" data-eyebrow="สุดทางเดิน">
+      <h2>บ้านหลังนี้เปิดไฟรอไว้</h2>
+      <p>จะกลับมาตอนไหนก็ได้ เราอยู่ตรงนี้เสมอ<br />คิดถึงนะ อยากกอด อยากหอมแก้มสุด ๆ เลย</p>
+      <p class="story__count" data-countdown="2027-04-01">อีก {days} วัน ก็ครบ 1 ปีของเราแล้วน้า</p>
+      <img data-src="./media/photos/finger-heart-doodle-selfie.jpg" alt="แฟนทำมินิฮาร์ต" />
+    </article>
+
+    <!-- ลูกแก้วหิมะบนโต๊ะหน้าบ้าน (จุดสุดท้าย: เขย่า → ปุ่มกอด → จดหมาย) -->
+    <article data-at="globe" data-eyebrow="บนโต๊ะหน้าบ้าน">
+      <p>มีลูกแก้วหิมะวางรอแฟนอยู่ ลองเขย่าดูสิ ❄️</p>
+    </article>
+  </div>
+
+  <!-- warm glow that fills the screen during the hug -->
+  <div class="warmth" id="warmth" aria-hidden="true"></div>
+
+  <!-- ======================================================================
+       ✍️ จดหมาย — เขียนเองตรงนี้ได้เลย
+       • 1 ย่อหน้า = 1 <p>   • ขึ้นบรรทัดใหม่ในย่อหน้าเดียวกันใช้ <br />
+       • อิโมจิใส่ได้ตามสบาย
+       ====================================================================== -->
+  <section class="letter" id="letter" hidden aria-labelledby="letterTo">
+    <div class="letter__paper">
+      <p class="letter__to" id="letterTo">ถึง แฟน</p>
+      <div class="letter__body">
+        <p>สุขสันต์วันครบรอบ 8 เดือนน้าค้าบบ ตื่นเต้นน่ะเนี่ยแฟน เราอยู่ด้วยกันมานานมากกก แต่แบบเรายังมีเอนนาจี้ขนาดนี้ ยังคลั่งรักแฟนอยู่เลยย 54654 เป็นไปได้ไง</p>
+        <p>เดือนนี้เราคงไม่มีอะไรพูดมากมายหรอกค้าบ คงอยากพูดแค่ว่า ขอให้แฟนมีความสุขมากๆ พักผ่อนเยอะๆ น้าค้าบบ</p>
+        <p>ถึงแม้เราจะไม่ได้เป็นแฟนที่ดี ไม่ได้ดูแลแฟนได้ดีขนาดนั้น แต่เราก็จะเต็มที่ที่สุดเท่าที่ทำได้น้าครับ</p>
+        <p>อยากอยู่กับแฟนนานนนนนนไปเลยยย เอาสักจนเราขึ้นสวรรค์เลยแฟน 565454</p>
+      </div>
+      <p class="letter__from">รักน้าค้าบบบ<br />รอแฟนหันมาอ้อนอยู่</p>
+      <p class="letter__date">01 · 12 · 2026</p>
+      <button class="pill" id="replay" type="button">↺ ดูอีกรอบ</button>
+    </div>
+  </section>
+
+  <!-- small toast for the hidden cat, etc. -->
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <div class="fx" id="fx" aria-hidden="true"></div>
+
+  <!-- เพลง: All I Want for Christmas Is You (Thai ver., Lo-fi Jazz — ORION ver.)
+       เปิดตลอด ไม่มีปุ่มปิด — เบราว์เซอร์ไม่ยอมให้เล่นเสียงเองก่อนแตะจอ
+       เพลงจึงเริ่มตอนแตะครั้งแรก (ที่ไหนก็ได้) แล้วเล่นวนไปจนจบ -->
+  <audio id="bgm" src="./media/audio/song.mp3?v=1" loop preload="auto"></audio>
+
+  <noscript><p class="nojs">เปิด JavaScript ก่อนน้า หิมะถึงจะตก ❄️</p></noscript>
+
+  <script src="./vendor/gsap.min.js?v=1"></script>
+  <script type="module" src="./anniversary.js?v=7"></script>
+</body>
+</html>
